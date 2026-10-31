@@ -95,13 +95,13 @@ The name is `<style>-<mode>`:
 |---|---|
 | **legacy** | Free-form instruction, no fixed output structure. |
 | **prose** | Labeled prose fields (Tone & pacing, Time, Beat, Ends on). |
-| **itemize** | Labeled list fields (Tone & pacing, Time, Beat, Ends on). |
+| **itemize** | Labeled fields (Tone & pacing, Time, Movement, Ends on) with the Beat as an ordered list, each item tagged `[says]`, `[does]`, or `[says+does]`. |
 
 | Mode | What the beat does |
 |---|---|
 | **default** | Directs the single beat that immediately follows the user's last action. |
-| **skipSmall** | Skips to the nearest natural break (same day at most), then directs the beat that opens it. |
-| **skipLarge** | Skips to the next moment worth playing, then directs the beat that opens it. |
+| **skipSmall** | Skips to the nearest natural break (next morning at the latest), then directs the beat that opens it. Adds an Interval field for the gap. |
+| **skipLarge** | Skips to the first pending thread that comes due, then directs the beat that opens it. Adds an Interval field for the gap. |
 
 Every non-empty file ships as a profile — e.g. **itemize-default** (the default), **prose-skipLarge**,
 **legacy-longDetailed** (the long numbered free-form legacy variant) — plus any you add yourself.
