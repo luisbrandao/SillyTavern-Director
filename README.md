@@ -70,8 +70,8 @@ works — the extension resolves its own path), then enable **Director** in
 | Setting | What it does |
 |---|---|
 | **Director enabled** | Master on/off. |
-| **Director prompt** | The instruction sent to the director model, appended to the end of the RP. The default is the **Default** built-in prompt (see `prompts/Default.txt`). |
-| **Director prompt profile** | Save the prompt under a name and switch between alternate wordings. `➕` saves the current prompt as a new profile, `✏️` renames, `🗑️` deletes (the prompt text stays in the editor). While a profile is selected, edits to the prompt are saved into it; "no profile" is free-form. "Reset to defaults" keeps your saved profiles. Ships with built-in profiles loaded from `prompts/*.txt` (the filename is the profile name): **Default**, **Concise**, **Slow Burn**, **Plot Driver**, **Character Voice**, **Wildcard**. They're seeded once and become ordinary profiles — edit, rename, or delete them freely. The `↻` button reloads the built-ins from their `.txt` files (overwrites built-in edits, re-adds deleted ones); profiles you created yourself are never touched. |
+| **Director prompt** | The instruction sent to the director model, appended to the end of the RP. The default is the **itemize-default** built-in prompt (see `prompts/itemize-default.txt`). |
+| **Director prompt profile** | Save the prompt under a name and switch between alternate wordings. `➕` saves the current prompt as a new profile, `✏️` renames, `🗑️` deletes (the prompt text stays in the editor). While a profile is selected, edits to the prompt are saved into it; "no profile" is free-form. "Reset to defaults" keeps your saved profiles. Ships with built-in profiles loaded from `prompts/<style>-<mode>.txt` (the filename is the profile name). They're seeded once and become ordinary profiles — edit, rename, or delete them freely. The `↻` button reloads the built-ins from their `.txt` files (overwrites built-in edits, re-adds deleted ones); profiles you created yourself are never touched. |
 | **Director prompt role** | Role of that instruction message in the director request. Default **User** so the request ends on a user turn. Standard chat-completion backends (Ollama/vLLM/llama.cpp) always add a generation prompt, so a trailing **Assistant** message renders as a completed turn and the model dies after one token. Only use **Assistant** with prefill-style endpoints that continue a trailing assistant message. |
 | **Character context override** | Optional. Replaces the character card in the `### Persona description` section — handy for messy/monolithic cards. Empty = use the active card. |
 | **Connection profile (director model)** | The connection profile the director pass runs on. `current` = your active connection. Pick a different one to run the director on a separate model. |
@@ -89,14 +89,22 @@ works — the extension resolves its own path), then enable **Director** in
 The extension ships alternative director prompts as `prompts/*.txt` — the filename is the profile
 name. On load they're seeded (once) into your prompt profiles:
 
-| Profile | Directing style |
+The name is `<style>-<mode>`:
+
+| Style | Outline format |
 |---|---|
-| **Default** | Balanced: steward the plot, keep characters distinct, control tone and pacing. |
-| **Concise** | The same guardrails compressed into a short instruction, for small director models or tight contexts. |
-| **Slow Burn** | Advance by inches: let moments breathe, favor interiority and subtext, save escalation until it's earned. |
-| **Plot Driver** | Momentum: every beat must change something — reveal, raise stakes, force a choice, or pay off a setup. |
-| **Character Voice** | Actors' director: plot moves only as far as the characters carry it; each one gets a distinct reaction and a hint of voice. |
-| **Wildcard** | One plausible-but-unexpected complication per turn, grown from established threads — surprising, not random. |
+| **legacy** | Free-form instruction, no fixed output structure. |
+| **prose** | Labeled prose fields (Tone & pacing, Time, Beat, Ends on). |
+| **itemize** | Labeled list fields (Tone & pacing, Time, Beat, Ends on). |
+
+| Mode | What the beat does |
+|---|---|
+| **default** | Directs the single beat that immediately follows the user's last action. |
+| **skipSmall** | Skips to the nearest natural break (same day at most), then directs the beat that opens it. |
+| **skipLarge** | Skips to the next moment worth playing, then directs the beat that opens it. |
+
+Every non-empty file ships as a profile — e.g. **itemize-default** (the default), **prose-skipLarge**,
+**legacy-longDetailed** (the long numbered free-form legacy variant) — plus any you add yourself.
 
 To add your own, drop a `.txt` in `prompts/` **and** register the filename in
 `src/settings/promptLoader.js` (the browser can't list the folder) — or just use the `➕` profile

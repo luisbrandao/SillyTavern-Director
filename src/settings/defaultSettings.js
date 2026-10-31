@@ -1,19 +1,20 @@
 //#region Defaults
 
 /**
- * FALLBACK director instruction. The real default lives in prompts/Default.txt — initSettings()
- * loads it (with the other built-in profiles) and patches it over `defaultSettings.directorPrompt`
+ * FALLBACK director instruction. The real default lives in prompts/itemize-default.txt —
+ * initSettings() loads it (with the other built-in profiles) and patches it over
+ * `defaultSettings.directorPrompt`
  * before the defaults are applied, so this short version is only ever used if that fetch fails.
  * {{user}} / {{char}} macros are resolved at request time.
  */
 const directorPrompt = "You are a scene director. Consider the state of the world and respond with only an outline of the actions that should happen on the next turn.";
 
 const injectionTemplate = `<director>
-Direction for your next reply. It covers exactly one beat — the full scope of your turn:
+Direction for your next reply. It covers exactly one beat and should incorporate:
 
 {{outline}}
 
-Render only what this direction describes, then stop — even if the scene feels unfinished. An unfinished scene is correct: the next move belongs to {{user}}. Do not continue to later events, resolve open threads, or close the scene out. A single beat is usually brief — a few paragraphs — longer only where the direction says to linger.
+This beat follows directly from {{user}}'s last message. If {{user}} declared an attempt or an action in progress, resolve it — show how it plays out and what it meets, without adding choices, words, or feelings they didn't declare. If their action was already complete, don't restate it — the characters and the world respond to it. Advance your opening timestamp by the time the direction says has passed. Render only what the direction describes, then stop, even if the scene feels unfinished — unfinished is correct. Do not continue to later events, resolve open threads, or close the scene out. End on the beat's final event, with no trailing line of atmosphere or anticipation. A single beat is usually brief — a few paragraphs — longer only where the direction says to linger.
 </director>`;
 
 //#endregion

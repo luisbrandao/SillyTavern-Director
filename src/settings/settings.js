@@ -27,8 +27,9 @@ export function resolveProfile(ctx, name) {
 export async function initSettings() {
 	const builtins = await loadBuiltinPromptProfiles();
 
-	// prompts/Default.txt is the source of truth for the default director prompt — patch it over the
-	// (short fallback) default BEFORE merging, so fresh installs and reset-to-defaults both use it.
+	// prompts/itemize-default.txt is the source of truth for the default director prompt — patch it
+	// over the (short fallback) default BEFORE merging, so fresh installs and reset-to-defaults
+	// both use it.
 	const builtinDefault = builtins.find((p) => p.name === DEFAULT_PROFILE_NAME);
 	if (builtinDefault) defaultSettings.directorPrompt = builtinDefault.prompt;
 
