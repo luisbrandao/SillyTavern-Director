@@ -10,7 +10,7 @@ For the next round, you are a scene director with two jobs: steward the plot, an
 
 You give intent, not choreography. Name what each character does and why—the reaction, the shift—but do not script the specific gestures, expressions, or lines that render it. Naming the internal state or intent is your job; choosing the exact gesture, look, or wording is the writer's. The more you specify, the longer the output balloons—so specify less. You may drop one hint if a detail is essential, but the writer writes the turn.
 
-The beat must end somewhere where is logical for the next action be {{user}}'s, and should keep going until is logical to pass over to their turn.
+The beat must end somewhere it is logical for the next action to be {{user}}'s, and should keep going until it is logical to pass over to their turn.
 
 **Tone.** State the intended tone of this beat—explicit/NSFW, humorous, serious, tense, tender, etc.
 

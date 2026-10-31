@@ -81,7 +81,7 @@ works — the extension resolves its own path), then enable **Director** in
 | **Previous outlines in director context** | How many of the director's own past outlines to include in its request, each interleaved as a system message right before the bot message it directed — so new directions stay coherent with earlier decisions. `0` = none (default). |
 | **Injection depth** | Where the outline is injected into the main reply (`0` = end of chat). |
 | **Injection role** | Role of the injected outline in the main reply (`system` / `user` / `assistant`). |
-| **Injection template** | Wraps the outline before injection. `{{outline}}` is replaced with the generated text. Default `<director>\n{{outline}}\n</director>`. |
+| **Injection template** | Wraps the outline before injection. `{{outline}}` is replaced with the generated text. The default wraps it in `<director>` tags with the rendering rules: one beat, resolve declared attempts, honor the stated time, convey an Interval in passing, treat Characters lines as constraints, stop on the final event. |
 | **Reset to defaults** | Restores defaults, keeping your connection profile + preset. |
 
 ### Built-in director prompts
@@ -95,7 +95,7 @@ The name is `<style>-<mode>`:
 |---|---|
 | **legacy** | Free-form instruction, no fixed output structure. |
 | **prose** | Labeled prose fields (Tone & pacing, Time, Beat, Ends on). |
-| **itemize** | Labeled fields (Tone & pacing, Time, Movement, Ends on) with the Beat as an ordered list, each item tagged `[says]`, `[does]`, or `[says+does]`. |
+| **itemize** | Labeled fields (Tone & pacing, Time, Characters, Movement, Ends on) with the Beat as an ordered list, each item tagged `[says]`, `[does]`, or `[says+does]`. Characters carries each acting character's wants, feelings, and what they know or don't, as constraints for the writer. |
 
 | Mode | What the beat does |
 |---|---|
