@@ -3,6 +3,7 @@ import { isEnabled } from "./settings/settings.js";
 import { prepareDirector, attachPendingOutline, clearInjects } from "./director.js";
 import { DirectorPreviewManager } from "./ui/directorPreviewManager.js";
 import { DirectorInterface } from "./ui/directorInterface.js";
+import { resetStopRequest, beginDirectorPhase, endDirectorPhase } from "./stopControl.js";
 import { debug } from "../lib/utils.js";
 
 const ALLOWED_TYPES = ["normal", "continue", "swipe", "regenerate", "group_chat"];
@@ -28,11 +29,17 @@ async function onGenerateAfterCommands(type, options, dryRun) {
 	}
 
 	const normalizedType = type === "normal" ? undefined : type;
+	// From here until the handler returns, a stop click cancels the director request and leaves a
+	// pending stop that the generate interceptor (index.js) uses to cancel the main generation too.
+	resetStopRequest();
+	beginDirectorPhase();
 	try {
 		await prepareDirector(normalizedType, options);
 	} catch (e) {
 		console.error("[director] prepareDirector failed:", e);
 		toastr?.error?.("Director generation failed. Check the director connection profile.");
+	} finally {
+		endDirectorPhase();
 	}
 }
 

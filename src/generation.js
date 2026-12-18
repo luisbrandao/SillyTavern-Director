@@ -2,6 +2,7 @@ import { chat, deactivateSendButtons, activateSendButtons, extension_prompt_type
 import { getContext } from "../../../../../scripts/extensions.js";
 import { extensionSettings } from "../index.js";
 import { debug, warn } from "../lib/utils.js";
+import { createDirectorAbortController, releaseDirectorAbortController } from "./stopControl.js";
 
 // Strip tracker/director blocks out of message text before feeding history to the director.
 const BLOCK_RE = /<(?:tracker|director)>[\s\S]*?<\/(?:tracker|director)>/gi;
@@ -405,8 +406,11 @@ async function buildDirectorMessages(ctx, mesNum, conn, pendingUserText = "") {
 	return messages;
 }
 
-/** Sends the director request via the configured profile + completion preset (non-streaming). */
-async function sendDirectorRequest(ctx, conn, messages) {
+/**
+ * Sends the director request via the configured profile + completion preset (non-streaming).
+ * @param {AbortSignal} [signal] Aborted by the stop button (src/stopControl.js); cancels the fetch.
+ */
+async function sendDirectorRequest(ctx, conn, messages, signal) {
 	if (!ctx.ConnectionManagerRequestService) throw new Error("ConnectionManagerRequestService not available");
 
 	// "current" => use the profile's own preset. Any other value => temporarily point the profile at
@@ -432,8 +436,11 @@ async function sendDirectorRequest(ctx, conn, messages) {
 			conn.profileId,
 			messages,
 			maxTokens,
-			{ stream: false, extractData: true, includePreset: true }
+			{ stream: false, extractData: true, includePreset: true, signal }
 		);
+
+		// In case the service swallowed the abort and returned a partial or empty result.
+		signal?.throwIfAborted();
 
 		// stream:false -> ExtractedData with .content. Guard the streaming shape too, in case a backend
 		// ignores the flag and hands back a generator factory yielding cumulative { text }.
@@ -453,9 +460,13 @@ async function sendDirectorRequest(ctx, conn, messages) {
 /**
  * Generates the director outline using the configured director model.
  * @param {number} mesNum - The message index providing the context window.
- * @returns {Promise<string>} The outline text (may be empty).
+ * @returns {Promise<string>} The outline text (may be empty; also empty if the stop button aborted the request).
  */
 export async function generateDirectorOutline(mesNum, pendingUserText = "") {
+	// Stop button support: own the request's abort controller so a stop click cancels it (core's
+	// stopGeneration() knows nothing about this request). See src/stopControl.js.
+	const controller = createDirectorAbortController();
+	const signal = controller.signal;
 	// Hide the send button so the user can't fire a second generation while the director is working.
 	// Only manage the buttons if no one else is currently showing the stop button (stop hidden ===
 	// true): during the GENERATION_AFTER_COMMANDS intercept the host generation hasn't shown its own
@@ -464,12 +475,24 @@ export async function generateDirectorOutline(mesNum, pendingUserText = "") {
 	const manageStopButton = $("#mes_stop").css("display") === "none";
 	if (manageStopButton) deactivateSendButtons();
 	try {
+		signal.throwIfAborted();
 		const ctx = getContext();
 		const conn = resolveDirectorConnection(ctx);
 		const messages = await buildDirectorMessages(ctx, mesNum, conn, pendingUserText);
-		const outline = await sendDirectorRequest(ctx, conn, messages);
+		signal.throwIfAborted();
+		const outline = await sendDirectorRequest(ctx, conn, messages, signal);
+		signal.throwIfAborted();
 		return String(outline || "").trim();
+	} catch (e) {
+		// Stop button: an expected cancel, not a failure — return an empty outline without showing
+		// an error toast.
+		if (signal.aborted) {
+			debug("Director generation cancelled by the stop button", { mesNum });
+			return "";
+		}
+		throw e;
 	} finally {
+		releaseDirectorAbortController(controller);
 		if (manageStopButton) restoreSendButtons();
 	}
 }

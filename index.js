@@ -17,6 +17,20 @@ import { initSettings } from "./src/settings/settings.js";
 import { eventHandlers } from "./src/events.js";
 import { DirectorPreviewManager } from "./src/ui/directorPreviewManager.js";
 import { directorRegenerateCommand, directorGetCommand, directorRemoveCommand, directorStateCommand } from "./src/commands.js";
+import { onGenerationStopped, consumeStopRequest } from "./src/stopControl.js";
+import { debug } from "./lib/utils.js";
+
+// Stop button. Core emits GENERATION_STOPPED on every stop click; that aborts the director requests
+// in flight. If it happened while the director was working ahead of the reply, core has nothing of
+// its own to stop yet (with streaming the main request later gets a fresh abort controller), so the
+// generate interceptor below, named in manifest.json as `generate_interceptor`, cancels the main
+// generation before its prompt is built.
+eventSource.on(event_types.GENERATION_STOPPED, onGenerationStopped);
+globalThis.directorGenerateInterceptor = async function (_chat, _contextSize, abort, _type) {
+	if (!consumeStopRequest()) return;
+	debug("Stop was pressed during director generation; cancelling the main generation");
+	abort(true);
+};
 
 jQuery(async () => {
 	await initSettings();

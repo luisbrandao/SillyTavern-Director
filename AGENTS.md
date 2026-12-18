@@ -44,6 +44,30 @@ directly — use the `restoreSendButtons()` helper, which **pre-hides the stop b
 `hideStopButton()`'s visibility check short-circuits and no event fires. If you add a new busy state,
 reuse that helper; never restore buttons by hand.
 
+## Stop button: aborting the director request (`src/stopControl.js`)
+Core's `stopGeneration()` only knows about core's abort controller and the streaming processor. While
+the director runs at `GENERATION_AFTER_COMMANDS` neither covers what's in flight: the director request
+has its own connection, and the main reply doesn't exist yet (with streaming it later gets a brand-new
+abort controller, so it would go out anyway). Without help, pressing "Abort request" hides the button
+and nothing is actually cancelled.
+
+`src/stopControl.js` (modeled on Tracker's `stopControl.js`) fixes this by listening to
+`GENERATION_STOPPED`, which core emits on every stop click (`/stop` included):
+1. `onGenerationStopped()` aborts every director request in flight (controllers created by
+   `createDirectorAbortController()` in `generateDirectorOutline()`, whose signal is passed to
+   `ConnectionManagerRequestService.sendRequest`) and refuses new ones for the rest of the phase.
+2. If the stop happened while the director phase was active (`beginDirectorPhase()` /
+   `endDirectorPhase()` around `prepareDirector()` in `src/events.js`), a pending stop is left behind
+   and the `generate_interceptor` named in `manifest.json` (`directorGenerateInterceptor` in
+   `index.js`) consumes it via `consumeStopRequest()` and calls `abort(true)` — cancelling the MAIN
+   generation too, before its prompt is built.
+3. `resetStopRequest()` runs at the start of every real generation so a stop left over from an
+   earlier one can't kill the next reply. A stop clicked when no director work is in flight only
+   aborts what's in flight; it never cancels a later main generation.
+
+When aborted, `generateDirectorOutline()` resolves with `""` (an expected cancel, not a failure) —
+don't re-throw it as an error.
+
 ## Build, Test & Development
 - **No build step.** Edit JS/HTML directly. If a `sass/` source is ever added, treat the SCSS as the
   source of truth and document the exact `npx sass ...` command right here.
