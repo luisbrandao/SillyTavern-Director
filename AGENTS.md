@@ -66,7 +66,9 @@ and nothing is actually cancelled.
    aborts what's in flight; it never cancels a later main generation.
 
 When aborted, `generateDirectorOutline()` resolves with `""` (an expected cancel, not a failure) —
-don't re-throw it as an error.
+don't re-throw it as an error. A `""` result means "no usable outline", whether from a cancel or an
+empty model response: never let it overwrite a stored outline. `regenerateDirectorForMessage()` keeps
+the message's previous outline in that case.
 
 ## Build, Test & Development
 - **No build step.** Edit JS/HTML directly. If a `sass/` source is ever added, treat the SCSS as the

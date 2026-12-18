@@ -134,6 +134,11 @@ export async function regenerateDirectorForMessage(mesId) {
 	const prevId = getPreviousNonSystemMessageIndex(mesId);
 	const fromId = prevId !== -1 ? prevId : mesId;
 	const outline = await generateDirectorOutline(fromId);
+	// A blank result (cancelled by the stop button, or the model genuinely returned nothing) must not
+	// wipe an outline the message already has — keep the previous one.
+	if (!String(outline ?? "").trim()) {
+		return chat[mesId]?.director ?? "";
+	}
 	await saveDirectorToMessage(mesId, outline);
 	return outline;
 }
